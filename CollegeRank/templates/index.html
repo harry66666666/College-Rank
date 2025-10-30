@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国大学排名查询系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .logo-img {
+            height: 40px;
+            margin-right: 10px;
+        }
+        .table-container {
+            margin-top: 20px;
+        }
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .pagination-info {
+            margin-top: 10px;
+            text-align: center;
+        }
+        .per-page-selector {
+            width: 80px;
+            display: inline-block;
+        }
+        .pagination {
+            flex-wrap: wrap;
+        }
+        .page-item {
+            margin: 2px;
+        }
+        .page-link {
+            min-width: 40px;
+            text-align: center;
+        }
+        .first-last-btn {
+            min-width: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h2 class="text-center mb-4">中国大学排名查询系统</h2>
+
+        <div class="filter-section">
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">年份</label>
+                    <select id="year-select" class="form-select">
+                        <option value="">全部年份</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">省份</label>
+                    <select id="province-select" class="form-select">
+                        <option value="">全部省份</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">类型</label>
+                    <select id="type-select" class="form-select">
+                        <option value="">全部类型</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">级别</label>
+                    <select id="level-select" class="form-select">
+                        <option value="">全部级别</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">学校名称</label>
+                    <input type="text" id="name-input" class="form-control" placeholder="输入学校名称">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button id="search-btn" class="btn btn-primary w-100">查询</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="d-flex justify-content-between mb-2">
+                <div>
+                    每页显示：
+                    <select id="per-page-select" class="form-select per-page-selector">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+                <div id="pagination-info" class="pagination-info"></div>
+            </div>
+
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>年份</th>
+                        <th>排名</th>
+                        <th>学校名称</th>
+                        <th>校徽</th>
+                        <th>省份</th>
+                        <th>类型</th>
+                        <th>级别</th>
+                        <th>总分</th>
+                        <th>办学层次</th>
+                    </tr>
+                </thead>
+                <tbody id="result-table">
+                    <!-- 结果将在这里动态加载 -->
+                </tbody>
+            </table>
+
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center" id="pagination">
+                    <!-- 首页按钮 -->
+                    <li class="page-item" id="first-page">
+                        <a class="page-link first-last-btn" href="#">首页</a>
+                    </li>
+
+                    <!-- 上一页按钮 -->
+                    <li class="page-item" id="prev-page">
+                        <a class="page-link" href="#" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    <!-- 页码按钮将在这里动态加载 -->
+
+                    <!-- 下一页按钮 -->
+                    <li class="page-item" id="next-page">
+                        <a class="page-link" href="#" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+
+                    <!-- 尾页按钮 -->
+                    <li class="page-item" id="last-page">
+                        <a class="page-link first-last-btn" href="#">尾页</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 1;
+        let currentPerPage = 10;
+        let totalPages = 1;
+
+        // 加载筛选选项
+        fetch('/api/filters')
+            .then(response => response.json())
+            .then(data => {
+                // 填充年份选项
+                data.years.forEach(year => {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = year;
+                    document.getElementById('year-select').appendChild(option);
+                });
+
+                // 填充省份选项
+                data.provinces.forEach(province => {
+                    const option = document.createElement('option');
+                    option.value = province;
+                    option.textContent = province;
+                    document.getElementById('province-select').appendChild(option);
+                });
+
+                // 填充类型选项
+                data.types.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    document.getElementById('type-select').appendChild(option);
+                });
+
+                // 填充级别选项
+                data.levels.forEach(level => {
+                    const option = document.createElement('option');
+                    option.value = level;
+                    option.textContent = level;
+                    document.getElementById('level-select').appendChild(option);
+                });
+            });
+
+        // 查询按钮点击事件
+        document.getElementById('search-btn').addEventListener('click', () => {
+            currentPage = 1;
+            performSearch();
+        });
+
+        // 每页显示数量变化事件
+        document.getElementById('per-page-select').addEventListener('change', (e) => {
+            currentPerPage = parseInt(e.target.value);
+            currentPage = 1;
+            performSearch();
+        });
+
+        // 执行查询
+        function performSearch() {
+            const params = new URLSearchParams();
+            params.append('year', document.getElementById('year-select').value);
+            params.append('name', document.getElementById('name-input').value);
+            params.append('province', document.getElementById('province-select').value);
+            params.append('type', document.getElementById('type-select').value);
+            params.append('level', document.getElementById('level-select').value);
+            params.append('page', currentPage);
+            params.append('per_page', currentPerPage);
+
+            fetch(`/api/search?${params.toString()}`)
+                .then(response => response.json())
+                .then(data => {
+                    const tableBody = document.getElementById('result-table');
+                    tableBody.innerHTML = '';
+
+                    // 更新分页信息
+                    totalPages = data.total_pages;
+                    updatePaginationInfo(data.total, data.page, data.per_page);
+                    renderPagination();
+
+                    if (data.data.length === 0) {
+                        const row = document.createElement('tr');
+                        row.innerHTML = '<td colspan="9" class="text-center">没有找到匹配的结果</td>';
+                        tableBody.appendChild(row);
+                        return;
+                    }
+
+                    data.data.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.year}</td>
+                            <td>${item.排名}</td>
+                            <td>${item.学校名称}</td>
+                            <td>${item.校徽URL ? `<img src="${item.校徽URL}" alt="${item.校徽描述}" class="logo-img">` : ''}</td>
+                            <td>${item.省市}</td>
+                            <td>${item.类型}</td>
+                            <td>${item.级别}</td>
+                            <td>${item.总分}</td>
+                            <td>${item.办学层次}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                });
+        }
+
+        // 更新分页信息显示
+        function updatePaginationInfo(total, page, perPage) {
+            const start = (page - 1) * perPage + 1;
+            const end = Math.min(page * perPage, total);
+            document.getElementById('pagination-info').textContent =
+                `显示 ${start}-${end} 条，共 ${total} 条记录`;
+        }
+
+        // 渲染分页按钮（修改为从左到右递增）
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            const prevBtn = document.getElementById('prev-page');
+            const nextBtn = document.getElementById('next-page');
+            const firstBtn = document.getElementById('first-page');
+            const lastBtn = document.getElementById('last-page');
+
+            // 清空中间的页码按钮（保留首页/上一页/下一页/尾页）
+            const pageButtons = pagination.querySelectorAll('.page-item:not(#first-page):not(#prev-page):not(#next-page):not(#last-page)');
+            pageButtons.forEach(btn => btn.remove());
+
+            // 更新按钮状态
+            firstBtn.classList.toggle('disabled', currentPage === 1);
+            prevBtn.classList.toggle('disabled', currentPage === 1);
+            nextBtn.classList.toggle('disabled', currentPage === totalPages);
+            lastBtn.classList.toggle('disabled', currentPage === totalPages);
+
+            // 计算显示的页码范围（最多显示5个页码）
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            // 如果总页数较少，调整显示范围
+            if (totalPages <= 5) {
+                startPage = 1;
+                endPage = totalPages;
+            } else {
+                if (currentPage <= 3) {
+                    startPage = 1;
+                    endPage = 5;
+                } else if (currentPage >= totalPages - 2) {
+                    startPage = totalPages - 4;
+                    endPage = totalPages;
+                }
+            }
+
+            // 创建文档片段，用于批量添加页码按钮
+            const fragment = document.createDocumentFragment();
+
+            // 添加页码按钮（从左到右递增）
+            for (let i = startPage; i <= endPage; i++) {
+                const pageLi = document.createElement('li');
+                pageLi.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                pageLi.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+
+                pageLi.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    currentPage = i;
+                    performSearch();
+                });
+
+                fragment.appendChild(pageLi);
+            }
+
+            // 将页码按钮插入到上一页按钮之后
+            prevBtn.after(fragment);
+
+            // 添加首页按钮事件
+            firstBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentPage !== 1) {
+                    currentPage = 1;
+                    performSearch();
+                }
+            });
+
+            // 添加尾页按钮事件
+            lastBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentPage !== totalPages) {
+                    currentPage = totalPages;
+                    performSearch();
+                }
+            });
+        }
+
+        // 初始加载全部数据
+        performSearch();
+    </script>
+</body>
+</html>
